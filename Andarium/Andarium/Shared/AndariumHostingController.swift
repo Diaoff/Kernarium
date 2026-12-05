@@ -56,6 +56,19 @@ final class AndariumHostingController<Content: View>: UIHostingController<Conten
     private weak var windowPaintedForGuest: UIWindow?
     private var windowBackingBeforeGuest: UIColor?
 
+    /// 显式析构，顺手给优化器一个不内联的目标。
+    ///
+    /// Xcode 26.6 的 Swift 6.3.3 在给这个泛型宿主控制器的合成 deinit 做
+    /// EarlyPerfInliner 时会无限递归崩掉（isCallerAndCalleeLayoutConstraints-
+    /// Compatible 自己调自己）。写一个真的 deinit 并留一个不内联的调用，
+    /// 就绕开了那条合成路径。
+    deinit {
+        Self.releaseProbe()
+    }
+
+    @inline(never)
+    private static func releaseProbe() {}
+
     init(rootView: Content, model: AppModel) {
         self.model = model
         super.init(rootView: rootView)

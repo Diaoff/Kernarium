@@ -32,8 +32,8 @@ targets:
       Debug: ../Andarium/Config/Andarium.xcconfig
       Release: ../Andarium/Config/Andarium.xcconfig
     sources:
-      - path: ../Andarium/Shared
-      - path: ../Andarium/Live
+      - path: ../Andarium/Andarium/Shared
+      - path: ../Andarium/Andarium/Live
       - path: ../GuestHost/Sources
       - path: ../Andarium/Localization
         buildPhase: resources
@@ -43,17 +43,22 @@ targets:
       - path: ../.build/andarium-system
         type: folder
         buildPhase: resources
-      - path: Frameworks/KRuntime_Android_6_18_4K.framework
-        embed: true
-      - path: Frameworks/UmlArm64Aot.framework
-        embed: true
-      - path: Frameworks/MesaGallium.framework
-        embed: true
-      - path: Frameworks/MesaEGL.framework
-        embed: true
-      - path: Frameworks/KosmicKrisp.framework
-        embed: true
     dependencies:
+      - framework: Frameworks/KRuntime_Android_6_18_4K.framework
+        embed: true
+        codeSign: false
+      - framework: Frameworks/UmlArm64Aot.framework
+        embed: true
+        codeSign: false
+      - framework: Frameworks/MesaGallium.framework
+        embed: true
+        codeSign: false
+      - framework: Frameworks/MesaEGL.framework
+        embed: true
+        codeSign: false
+      - framework: Frameworks/KosmicKrisp.framework
+        embed: true
+        codeSign: false
       - package: AndariumCore
         product: AndariumCore
       - package: Core

@@ -1,0 +1,39 @@
+name: build-software-gpu
+
+# 为 iOS 18 真机编一套「纯 CPU 光栅化」的 GPU 依赖前缀：
+# Mesa 只用 softpipe（不碰 Metal 4 / KosmicKrisp，也不需要 JIT），
+# 外加 libepoxy 与 virglrenderer。产物是 .build/dependencies/.../ios-device-software-arm64。
+on:
+  workflow_dispatch:
+
+jobs:
+  prefix:
+    runs-on: macos-26
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 取依赖源码
+        run: |
+          dependencies/prepare.sh --product apple-gpu-vulkan-experiment
+          du -sh external/sources 2>/dev/null || true
+
+      - name: 编软件光栅化前缀
+        run: |
+          dependencies/build-apple-gpu.sh --platform ios-software --jobs 8 2>&1 | tail -60
+
+      - name: 检查产物
+        if: always()
+        run: |
+          P=.build/dependencies/apple-gpu-vulkan-experiment/ios-device-software-arm64
+          ls -la "$P" "$P/Frameworks" 2>/dev/null || true
+          for f in "$P"/Frameworks/*.framework/*; do
+            [ -f "$f" ] && file "$f" | head -1
+          done
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gpu-prefix-ios-software
+          path: .build/dependencies/apple-gpu-vulkan-experiment/ios-device-software-arm64
+          if-no-files-found: warn

@@ -8,12 +8,22 @@ include_guard(GLOBAL)
 # rasterizer (and softpipe) on the CPU, no Vulkan driver and no Venus. The
 # platform alone selects it; no cache option does.
 set(_uml_apple_gpu_software FALSE)
+# 本定制版在真机上也要软件光栅化（iOS 18 没有 Metal 4，KosmicKrisp 起不来）。
+# 打开这个开关，ios 平台改用 ios-device-software-arm64 这个前缀。
+set(UML_APPLE_GPU_SOFTWARE FALSE CACHE BOOL
+    "Use the CPU rasterizer prefix on the iOS device too")
 if(UML_APPLE_PLATFORM STREQUAL "macos")
     set(_uml_apple_gpu_default_prefix
         "${PROJECT_SOURCE_DIR}/.build/dependencies/apple-gpu-vulkan-experiment/macos-arm64")
 elseif(UML_APPLE_PLATFORM STREQUAL "ios")
-    set(_uml_apple_gpu_default_prefix
-        "${PROJECT_SOURCE_DIR}/.build/dependencies/apple-gpu-vulkan-experiment/ios-device-arm64")
+    if(UML_APPLE_GPU_SOFTWARE)
+        set(_uml_apple_gpu_default_prefix
+            "${PROJECT_SOURCE_DIR}/.build/dependencies/apple-gpu-vulkan-experiment/ios-device-software-arm64")
+        set(_uml_apple_gpu_software TRUE)
+    else()
+        set(_uml_apple_gpu_default_prefix
+            "${PROJECT_SOURCE_DIR}/.build/dependencies/apple-gpu-vulkan-experiment/ios-device-arm64")
+    endif()
 elseif(UML_APPLE_PLATFORM STREQUAL "ios-simulator")
     set(_uml_apple_gpu_default_prefix
         "${PROJECT_SOURCE_DIR}/.build/dependencies/apple-gpu-vulkan-experiment/ios-simulator-arm64")

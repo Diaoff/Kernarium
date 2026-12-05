@@ -111,6 +111,8 @@ IOS_DEPLOYMENT_TARGET=26.0
 # server; the other platforms render on KosmicKrisp.
 SOFTWARE=0
 MESA_SOFTWARE_DRIVERS=
+# 软件变体是否需要 LLVM：llvmpipe 要，softpipe 不要。
+MESA_NEEDS_LLVM=0
 case "$PLATFORM" in
 macos)
 	DEPLOYMENT_TARGET=$MACOS_DEPLOYMENT_TARGET
@@ -132,6 +134,19 @@ ios)
 	MINIMUM_OS_KEY=MinimumOSVersion
 	PREFIX_PLATFORM=ios-device-arm64
 	;;
+ios-software)
+	DEPLOYMENT_TARGET=$IOS_DEPLOYMENT_TARGET
+	SDK_NAME=iphoneos
+	TARGET=arm64-apple-ios$DEPLOYMENT_TARGET
+	EPOXY_SYSTEM=ios
+	SUBSYSTEM=ios
+	CONTRACT_NAME=ios-device-gpu-software-arm64.tsv
+	MINIMUM_OS_KEY=MinimumOSVersion
+	PREFIX_PLATFORM=ios-device-software-arm64
+	SOFTWARE=1
+	# 真机没有 JIT 权限，llvmpipe 的 LLVM JIT 起不来，只带解释执行的 softpipe。
+	MESA_SOFTWARE_DRIVERS=softpipe
+	;;
 ios-simulator)
 	DEPLOYMENT_TARGET=$IOS_DEPLOYMENT_TARGET
 	SDK_NAME=iphonesimulator
@@ -146,8 +161,9 @@ ios-simulator)
 	# prefers llvmpipe, and GALLIUM_DRIVER=softpipe selects the interpreter
 	# that needs no JIT. The list is also the contract's gl_provider.
 	MESA_SOFTWARE_DRIVERS=llvmpipe,softpipe
+	MESA_NEEDS_LLVM=1
 	;;
-*) fail "platform must be macos, ios or ios-simulator" ;;
+*) fail "platform must be macos, ios, ios-software or ios-simulator" ;;
 esac
 
 # An iOS prefix is cross compiled: its binaries cannot run on the build
@@ -206,7 +222,7 @@ fi
 "$ROOT_DIR/dependencies/prepare.sh" --product "$PRODUCT" \
 	--root "$SOURCE_ROOT" --verify
 LLVM_ARCHIVE=
-if [ "$SOFTWARE" -eq 1 ]; then
+if [ "$MESA_NEEDS_LLVM" -eq 1 ]; then
 	"$ROOT_DIR/dependencies/prepare.sh" --archive-manifest \
 		"$LLVM_ARCHIVE_MANIFEST" --cache "$CACHE_ROOT" --verify
 	CACHE_ROOT=$(CDPATH= cd -- "$CACHE_ROOT" && pwd -P)
@@ -558,7 +574,7 @@ fi
 if [ "$SOFTWARE" -eq 0 ]; then
 	MESA_GL_DRIVER_ARGS="-Dgallium-drivers=zink -Dzink-vulkan-library-file=$STAGE/Frameworks/KosmicKrisp.framework/KosmicKrisp"
 	MESA_LLVM_ARGS="-Dllvm=disabled"
-else
+elif [ "$MESA_NEEDS_LLVM" -eq 1 ]; then
 	LLVM_PREFIX="$TEMP_ROOT/llvm"
 	"$ROOT_DIR/dependencies/build-apple-gpu-llvm.sh" \
 		--archive "$LLVM_ARCHIVE" --prefix "$LLVM_PREFIX" \
@@ -575,6 +591,9 @@ else
 	mv -- "$VIRGL_CROSS.llvm" "$VIRGL_CROSS"
 	MESA_GL_DRIVER_ARGS="-Dgallium-drivers=$MESA_SOFTWARE_DRIVERS"
 	MESA_LLVM_ARGS="-Dllvm=enabled -Dshared-llvm=disabled -Ddraw-use-llvm=true"
+else
+	MESA_GL_DRIVER_ARGS="-Dgallium-drivers=$MESA_SOFTWARE_DRIVERS"
+	MESA_LLVM_ARGS="-Dllvm=disabled"
 fi
 MESA_GL_BUILD="$BUILDS/Mesa-gl"
 # Mesa compiles the directories of its driver configuration (DATADIR and

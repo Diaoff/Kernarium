@@ -75,6 +75,8 @@ targets:
         PRODUCT_NAME: Andarium
         INFOPLIST_FILE: ../Andarium/Config/Info.plist
         GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_PREPROCESS: YES
+        INFOPLIST_OTHER_PREPROCESSOR_FLAGS: "-traditional -undef"
         ASSETCATALOG_COMPILER_APPICON_NAME: DuskJade
         CODE_SIGN_ENTITLEMENTS: ../Andarium/Config/Andarium.entitlements
         SWIFT_OBJC_BRIDGING_HEADER: ../Andarium/Config/Andarium-Bridging-Header.h

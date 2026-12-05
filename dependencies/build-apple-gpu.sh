@@ -255,8 +255,10 @@ find_tool OTOOL otool
 find_tool PLUTIL plutil
 find_tool PYTHON "${UML_MESA_PYTHON:-python3}"
 find_tool NINJA ninja
-"$PYTHON" -c 'import mako, packaging, yaml' >/dev/null 2>&1 ||
-	fail "KosmicKrisp requires Python modules mako, packaging, and yaml"
+if [ "$SOFTWARE" -eq 0 ]; then
+	"$PYTHON" -c 'import mako, packaging, yaml' >/dev/null 2>&1 ||
+		fail "KosmicKrisp requires Python modules mako, packaging, and yaml"
+fi
 find_tool BISON bison
 find_tool FLEX flex
 

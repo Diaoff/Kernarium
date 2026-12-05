@@ -1,0 +1,24 @@
+name: probe-build
+
+# 只回答一个问题：runner 上的 Xcode 26.6 能不能读这份 JSON 工程（Xcode 27 格式）。
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 工程能否解析
+        run: |
+          xcodebuild -list -project Andarium/Andarium.xcodeproj 2>&1 | head -40 || true
+
+      - name: 直接试一次 dry 构建（不签名）
+        run: |
+          set -o pipefail
+          xcodebuild -project Andarium/Andarium.xcodeproj -scheme Andarium \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            -showBuildSettings 2>&1 | head -30 || true

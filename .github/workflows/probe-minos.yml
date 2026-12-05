@@ -1,0 +1,33 @@
+name: probe-minos
+
+# 这台设备是 iOS 18.3.2，而 Andarium 1.2 要求 26.0。先确认历史版本里有没有
+# 能装进 18.x 的：应用 Info.plist 的 MinimumOSVersion，以及内核框架自己的
+# LC_BUILD_VERSION minos（dyld 按后者决定能不能 dlopen）。
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - name: 逐个版本看
+        run: |
+          set -u
+          for v in "andarium-1.1/Andarium-1.1-16.ipa" "1.0b15-release/Andarium-1.0-15.ipa" "1.0b9-beta/Andarium-1.0-9.ipa"; do
+            echo "================ $v"
+            mkdir -p w && cd w
+            curl -sS -L --no-progress-meter -o a.ipa "https://github.com/imxieyi/Kernarium/releases/download/$v" || { echo "下载失败"; cd ..; continue; }
+            unzip -q -o a.ipa 'Payload/Andarium.app/Info.plist' 'Payload/Andarium.app/Frameworks/*/*' -d x 2>/dev/null
+            rm a.ipa
+            echo -n "app MinimumOSVersion: "
+            /usr/libexec/PlistBuddy -c "Print :MinimumOSVersion" x/Payload/Andarium.app/Info.plist 2>/dev/null || echo "(无)"
+            for f in x/Payload/Andarium.app/Frameworks/*.framework; do
+              b="$f/$(basename "$f" .framework)"
+              [ -f "$b" ] || continue
+              echo -n "  $(basename "$f"): "
+              vtool -show-build "$b" 2>/dev/null | grep -E "minos|platform" | tr '\n' ' '
+              echo
+            done
+            cd .. && rm -rf w
+          done

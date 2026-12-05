@@ -1,0 +1,72 @@
+# 定制版 Andarium：用 XcodeGen 从上游源码生成 Xcode 26 能读的工程。
+#
+# 上游用的是 Xcode 27 的 JSON 工程格式（project.xcproj），CI 上的 Xcode 26.6 读不了。
+# 这里不重写它的工程，而是把同样的源码目录、同样的 xcconfig、同样的框架喂给 XcodeGen，
+# 让它生成一份等价的传统 pbxproj。源码一个字都不改。
+name: Andarium
+options:
+  minimumXcodeGenVersion: "2.40.0"
+  createIntermediateGroups: true
+  deploymentTarget:
+    iOS: "18.0"
+  groupSortPosition: top
+
+packages:
+  AndariumCore:
+    path: ../Andarium/AndariumCore
+  Core:
+    path: ../GuestHost/Core
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "18.0"
+    CODE_SIGNING_ALLOWED: NO
+    CODE_SIGNING_REQUIRED: NO
+
+targets:
+  Andarium:
+    type: application
+    platform: iOS
+    configFiles:
+      Debug: ../Andarium/Config/Andarium.xcconfig
+      Release: ../Andarium/Config/Andarium.xcconfig
+    sources:
+      - path: ../Andarium/Shared
+      - path: ../Andarium/Live
+      - path: ../GuestHost/Sources
+      - path: ../Andarium/Localization
+        buildPhase: resources
+      - path: ../Andarium/Config/PrivacyInfo.xcprivacy
+        buildPhase: resources
+      - path: ../Andarium/Config/Andarium-Bridging-Header.h
+      - path: ../.build/andarium-system
+        type: folder
+        buildPhase: resources
+      - path: Frameworks/KRuntime_Android_6_18_4K.framework
+        embed: true
+      - path: Frameworks/UmlArm64Aot.framework
+        embed: true
+      - path: Frameworks/MesaGallium.framework
+        embed: true
+      - path: Frameworks/MesaEGL.framework
+        embed: true
+      - path: Frameworks/KosmicKrisp.framework
+        embed: true
+    dependencies:
+      - package: AndariumCore
+        product: AndariumCore
+      - package: Core
+        product: GuestHostCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.diaoff.androidshell
+        PRODUCT_NAME: Andarium
+        INFOPLIST_FILE: ../Andarium/Config/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: ../Andarium/Config/Andarium.entitlements
+        SWIFT_OBJC_BRIDGING_HEADER: ../Andarium/Config/Andarium-Bridging-Header.h
+        SWIFT_EMIT_LOC_STRINGS: NO
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        LD_RUNPATH_SEARCH_PATHS: ["$(inherited)", "@executable_path/Frameworks"]
+        OTHER_LDFLAGS: ["$(inherited)", "-ObjC"]

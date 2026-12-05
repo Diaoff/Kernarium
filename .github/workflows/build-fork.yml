@@ -1,0 +1,48 @@
+name: build-fork
+
+# 用 Xcode 26 编译上游 Andarium 的源码（工程由 XcodeGen 生成），出一份自己的 ipa。
+# 这一步还不改任何功能，目标是先拿到一个「和官方等价」的基线。
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 装 XcodeGen
+        run: |
+          brew install xcodegen >/dev/null 2>&1 || brew install xcodegen
+          xcodegen --version
+
+      - name: 取框架、镜像，生成工程
+        run: bash Fork/prepare.sh
+
+      - name: 编译
+        run: |
+          set -o pipefail
+          xcodebuild -project Fork/Andarium.xcodeproj -scheme Andarium \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath .build/dd \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            build 2>&1 | tee /tmp/build.log | tail -40
+          echo "--- 错误汇总"
+          grep -E "error:" /tmp/build.log | sort -u | head -40 || true
+
+      - name: 打包 ipa
+        if: success()
+        run: |
+          APP=$(find .build/dd/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -1)
+          echo "app: $APP"
+          rm -rf dist && mkdir -p dist/Payload
+          cp -R "$APP" dist/Payload/
+          cd dist && zip -qry ../Andarium-fork.ipa Payload
+          cd .. && ls -lh Andarium-fork.ipa
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build-log
+          path: /tmp/build.log

@@ -16,6 +16,7 @@ jobs:
       - name: 装构建工具
         run: |
           brew install meson ninja pkg-config || true
+          python3 -m pip install --break-system-packages --quiet mako packaging pyyaml
           meson --version; ninja --version
 
       - name: 取依赖源码

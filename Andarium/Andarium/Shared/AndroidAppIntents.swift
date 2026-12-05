@@ -84,22 +84,6 @@ nonisolated struct AndroidAppQuery: EnumerableEntityQuery {
     }
 }
 
-/// The system's own request to index the apps again.
-@available(iOS 27.0, *)
-extension AndroidAppQuery: IndexedEntityQuery {
-    /// The system asks for apps to be indexed again: through the one ordered
-    /// path to the index, which judges the switch and the catalog as they are
-    /// then and offers only the apps that are listed. A write the index did not
-    /// take is thrown, so that the system asks again.
-    func reindexEntities(for identifiers: [AndroidAppEntity.ID], indexDescription: CSSearchableIndexDescription) async throws {
-        try await AndroidAppsHub.shared.writer.reindex(identifiers)
-    }
-
-    func reindexAllEntities(indexDescription: CSSearchableIndexDescription) async throws {
-        try await AndroidAppsHub.shared.writer.reindex(nil)
-    }
-}
-
 /// The error a request that names nothing Android could open ends with.
 nonisolated struct AndroidAppRequestError: Error, CustomLocalizedStringResourceConvertible {
     var localizedStringResource: LocalizedStringResource { "This isn\u{2019}t an Android app that Andarium can open." }

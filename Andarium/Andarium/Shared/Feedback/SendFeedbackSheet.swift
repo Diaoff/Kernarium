@@ -102,7 +102,7 @@ struct SendFeedbackSheet: View {
             }
             }
             .background(Color(.systemBackground))
-            .safeAreaBar(edge: .bottom) { bar }
+            .safeAreaInset(edge: .bottom) { bar }
             .navigationTitle(Text("Send feedback", tableName: "Feedback"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -581,7 +581,7 @@ struct SendFeedbackSheet: View {
             .padding(.leading, 8)
             .padding(.trailing, 6)
             .padding(.vertical, 6)
-            .glassEffect(.regular, in: .capsule)
+            .iosGlassCapsule()
             .disabled(!state.mailAvailable)
         }
         .frame(maxWidth: 560)
@@ -710,7 +710,7 @@ struct SendFeedbackSheet: View {
             .contentShape(.capsule)
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .capsule)
+        .iosGlassCapsule()
         .disabled(!state.canSend)
         .accessibilityLabel(Text("Send feedback", tableName: "Feedback"))
         .accessibilityIdentifier("feedback-send")
@@ -734,7 +734,7 @@ struct SendFeedbackSheet: View {
                         .font(.footnote)
                         .fixedSize(horizontal: false, vertical: true)
                     Button(Words.createBugReport, action: model.createBugReport)
-                        .buttonStyle(.glassProminent)
+                        .buttonStyle(.iosGlassProminent)
                         .controlSize(.small)
                         .disabled(!state.canMakeBugReport)
                         .accessibilityIdentifier("feedback-create-bug-report")
@@ -774,7 +774,7 @@ struct SendFeedbackSheet: View {
             .accessibilityLabel(Text("Dismiss", tableName: "Feedback"))
         }
         .padding(14)
-        .glassEffect(.regular, in: .rect(cornerRadius: 22))
+        .iosGlass(rounded: 22, interactive: false)
         .accessibilityIdentifier("feedback-card")
     }
 }

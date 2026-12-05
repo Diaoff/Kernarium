@@ -152,16 +152,8 @@ final class GuestDisplayViewController: UIViewController {
               let scene = view.window?.windowScene else { return }
         // An interactive window resize reports no transition of its own to
         // hold across, so the scene's geometry says when the gesture runs.
-        sceneGeometryObservation = scene.observe(
-            \.effectiveGeometry, options: [.initial, .new]
-        ) { [weak self] scene, _ in
-            MainActor.assumeIsolated {
-                guard let self else { return }
-                self.perform(self.resizeHold.interactiveResizeChanged(
-                    scene.effectiveGeometry.isInteractivelyResizing
-                ))
-            }
-        }
+        // 交互式窗口缩放是 iPadOS 26 的能力，iOS 18 上不会发生，不观察。
+        _ = scene
     }
 
     private func perform(_ action: GuestResizeHold.Action) {

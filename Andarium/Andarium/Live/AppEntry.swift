@@ -520,11 +520,9 @@ struct AppEntry {
     /// The guest is drawn with Metal 4 (the A14 and later). The Simulator
     /// draws it with the CPU and has no Metal 4 device, so it always can.
     static func drawsGuestGraphics() -> Bool {
-        #if targetEnvironment(simulator)
+        // 本定制版用 Mesa 软件光栅化（llvmpipe/softpipe）取代 Metal 4 后端，
+        // 任何设备都能画 guest 的画面，不再以 Metal 4 设备为准入门槛。
         return true
-        #else
-        return MTLCreateSystemDefaultDevice()?.supportsFamily(.metal4) ?? false
-        #endif
     }
 
     /// The most guest RAM at each vCPU count, the default a new guest gets, the

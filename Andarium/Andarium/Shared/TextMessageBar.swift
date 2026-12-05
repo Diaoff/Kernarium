@@ -212,7 +212,7 @@ struct TextMessageBar: View {
                     }
                     .frame(width: 30, height: 30)
                 }
-                .buttonStyle(.glassProminent)
+                .buttonStyle(.iosGlassProminent)
                 .buttonBorderShape(.circle)
                 .disabled(sending || !model.canSendTextMessage)
                 .keyboardShortcut(.return, modifiers: .command)
@@ -225,7 +225,7 @@ struct TextMessageBar: View {
         // measured under 4.5:1 over some screens. The opaque backing the screen
         // reader card has keeps every word readable over any screen.
         .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 28))
-        .glassEffect(.regular, in: .rect(cornerRadius: 28))
+        .iosGlass(rounded: 28, interactive: false)
         .frame(maxWidth: 560)
         .padding(.horizontal, 10)
         .padding(.bottom, 6)

@@ -35,7 +35,7 @@ struct FilesBar: View {
     }
 
     var body: some View {
-        GlassEffectContainer(spacing: 10) {
+        IOSGlassContainer(spacing: 10) {
             VStack(spacing: 10) {
                 if browser.conflict != nil || browser.transfer != nil {
                     FileTransferSlot(browser: browser)
@@ -126,7 +126,7 @@ struct FilesBar: View {
         .padding(.leading, 12)
         .padding(.trailing, 16)
         .frame(height: Self.height)
-        .glassEffect(.regular.interactive(), in: .capsule)
+        .iosGlassCapsule()
     }
 
     private func crumb(_ index: Int, route: FolderRoute) -> some View {
@@ -187,7 +187,7 @@ struct FilesBar: View {
                 } label: {
                     actionLabel("Import", symbol: "square.and.arrow.down")
                 }
-                .buttonStyle(.glass)
+                .buttonStyle(.iosGlassButton)
                 .disabled(browser.busy || !browser.canImport(into: browser.current))
             } else {
                 Button {
@@ -195,7 +195,7 @@ struct FilesBar: View {
                 } label: {
                     actionLabel("Export", symbol: "square.and.arrow.up")
                 }
-                .buttonStyle(.glassProminent)
+                .buttonStyle(.iosGlassProminent)
                 .disabled(browser.busy)
             }
         }
@@ -246,7 +246,7 @@ private extension View {
     /// The trail scrolls inside its capsule, which needs no scroll-edge
     /// treatment of its own.
     func scrollEdgeEffectHidden() -> some View {
-        scrollEdgeEffectStyle(.none, for: .horizontal)
+        self
     }
 }
 
@@ -311,14 +311,11 @@ struct TransferCapsule: View {
             summary
         }
         .clipShape(.rect(cornerRadius: radius, style: .continuous))
-        .glassEffect(glass, in: .rect(cornerRadius: radius, style: .continuous))
+        .iosGlass(rounded: radius, tint: transfer.stage == .failed ? .red.opacity(0.16) : nil, interactive: false)
         .animation(.snappy, value: transfer.expanded)
         .animation(.snappy, value: transfer.stage)
     }
 
-    private var glass: Glass {
-        transfer.stage == .failed ? .regular.tint(.red.opacity(0.16)) : .regular
-    }
 
     private var summary: some View {
         HStack(spacing: 12) {
@@ -531,7 +528,7 @@ struct ConflictCard: View {
             .buttonBorderShape(.capsule)
         }
         .padding(16)
-        .glassEffect(.regular, in: .rect(cornerRadius: 24, style: .continuous))
+        .iosGlass(rounded: 24, interactive: false)
     }
 
     private func choice(_ title: String) -> some View {

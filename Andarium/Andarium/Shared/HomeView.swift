@@ -41,7 +41,7 @@ struct HomeView: View {
                                 }
                             }
                         }
-                        .safeAreaBar(edge: .bottom) { startBar(wide: wide) }
+                        .safeAreaInset(edge: .bottom) { startBar(wide: wide) }
                     } else {
                         WelcomeView()
                     }
@@ -133,7 +133,7 @@ struct HomeView: View {
             .padding(.top, 8)
             .padding(.bottom, 20)
         }
-        .safeAreaBar(edge: .bottom) { startBar(wide: false) }
+        .safeAreaInset(edge: .bottom) { startBar(wide: false) }
         let second = ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: 22) {
@@ -418,7 +418,7 @@ struct StartButton: View {
         .font(.body.weight(.semibold))
         .foregroundStyle(.white)
         .background(Capsule().fill(Color.accentColor))
-        .glassEffect(.regular.tint(Color.accentColor).interactive(), in: .capsule)
+        .iosGlassCapsule(tint: Color.accentColor)
         .opacity(blocked ? 0.4 : 1)
         .disabled(blocked)
     }
@@ -540,7 +540,7 @@ struct WelcomeView: View {
                     .font(.body.weight(.semibold))
                     .frame(width: 220, height: 50)
             }
-            .buttonStyle(.glassProminent)
+            .buttonStyle(.iosGlassProminent)
             .disabled(!model.host.runsGuestGraphics)
             .padding(.top, 28)
             Spacer(minLength: 20)
@@ -565,7 +565,7 @@ struct NoticeAction {
 struct NoticeCard: View {
     private func actionButton(_ action: NoticeAction) -> some View {
         Button(action.label, action: action.perform)
-            .buttonStyle(.glass)
+            .buttonStyle(.iosGlassButton)
             .controlSize(.small)
             .accessibilityHint(action.hint ?? "")
             .accessibilityIdentifier(action.identifier ?? "")
@@ -640,7 +640,7 @@ struct NoticeCard: View {
             }
         }
         .padding(14)
-        .glassEffect(.regular, in: .rect(cornerRadius: 22))
+        .iosGlass(rounded: 22, interactive: false)
         .accessibilityElement(children: .contain)
     }
 }
@@ -685,7 +685,7 @@ struct UnfinishedUpdateCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .glassEffect(.regular, in: .rect(cornerRadius: 22))
+        .iosGlass(rounded: 22, interactive: false)
     }
 
     /// "Start in safe mode" rides on this card only when no Root card is up
@@ -697,7 +697,7 @@ struct UnfinishedUpdateCard: View {
     @ViewBuilder private var safeStartButton: some View {
         if safeStartOffered {
             Button(RootWords.safeStart) { model.askSafeStart() }
-                .buttonStyle(.glass)
+                .buttonStyle(.iosGlassButton)
                 .controlSize(.regular)
                 .accessibilityIdentifier("home-update-safe-start")
         }
@@ -706,7 +706,7 @@ struct UnfinishedUpdateCard: View {
     @ViewBuilder private var restoreButton: some View {
         if canRestore {
             Button("Restore") { Task { await model.restoreUpdate() } }
-                .buttonStyle(.glass)
+                .buttonStyle(.iosGlassButton)
                 .controlSize(.regular)
                 .accessibilityIdentifier("home-update-restore")
         }
@@ -750,7 +750,7 @@ struct EraseCard: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 26))
+        .iosGlass(rounded: 26)
     }
 }
 

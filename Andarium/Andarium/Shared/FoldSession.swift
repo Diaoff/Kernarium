@@ -131,7 +131,7 @@ struct RailStats: View {
         }
         .padding(.vertical, 10)
         .frame(width: 70)
-        .glassEffect(.regular, in: .rect(cornerRadius: 18))
+        .iosGlass(rounded: 18, interactive: false)
         .environment(\.colorScheme, .dark)
         .allowsHitTesting(false)
         .accessibilityElement(children: .ignore)

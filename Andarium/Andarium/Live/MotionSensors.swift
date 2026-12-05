@@ -278,10 +278,7 @@ private final class CoreMotionDevice: MotionDevice, @unchecked Sendable {
         let assessment = CompassSource.assess(
             magnetometer: manager.isMagnetometerAvailable, deviceMotion: manager.isDeviceMotionAvailable,
             northFrame: { CMMotionManager.availableAttitudeReferenceFrames().contains(.xMagneticNorthZVertical) },
-            authorization: {
-                if #available(iOS 27.2, *) { return CMMotionManager.authorizationStatus }
-                return nil
-            })
+            authorization: { nil })
         // Once, so that a tester's log says whether this iOS states a motion
         // permission and what it was.
         if Self.reported.withLock({ let first = !$0; $0 = true; return first }) {

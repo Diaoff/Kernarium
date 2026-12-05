@@ -38,6 +38,7 @@ targets:
       - path: ../Andarium/Andarium/Shared
       - path: ../Andarium/Andarium/Live
       - path: ../GuestHost/Sources
+      - path: Compat
       - path: ../Andarium/Localization
         buildPhase: resources
       - path: ../Andarium/Config/PrivacyInfo.xcprivacy

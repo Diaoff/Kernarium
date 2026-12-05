@@ -20,7 +20,7 @@ struct HomeSection<Content: View, Footer: View>: View {
         VStack(alignment: .leading, spacing: 8) {
             title.homeSectionHeading()
             VStack(spacing: 0) { content }
-                .glassEffect(.regular, in: .rect(cornerRadius: 26))
+                .iosGlass(rounded: 26, interactive: false)
             footer
         }
     }
@@ -63,7 +63,7 @@ struct HomeGroup<Content: View, Footer: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             VStack(spacing: 0) { content }
-                .glassEffect(.regular, in: .rect(cornerRadius: 26))
+                .iosGlass(rounded: 26, interactive: false)
             footer
         }
     }

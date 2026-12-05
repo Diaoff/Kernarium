@@ -27,6 +27,7 @@ jobs:
             -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
             -derivedDataPath .build/dd \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            APP_INTENTS_SSU_TRAINING=NO ENABLE_APPINTENTS_METADATA_GENERATION=NO \
             build 2>&1 | tee /tmp/build.log | tail -40
           echo "--- 错误汇总"
           grep -E "error:" /tmp/build.log | sort -u | head -40 || true
@@ -43,8 +44,10 @@ jobs:
           xcodebuild -project Fork/Andarium.xcodeproj -scheme Andarium -sdk iphoneos \
             -showBuildSettings 2>/dev/null | grep -iE "appintent|ssu|shortcut" || true
           echo "--- 谁定义 AppIntentsSSUTraining"
-          grep -rl --include=*.xcspec --include=*.plist --include=*.storyboard \
-            "AppIntentsSSUTraining" /Applications/Xcode_26.6.app/Contents/Developer/Library 2>/dev/null | head -5 || true
+          for f in /Applications/Xcode_26.6.app/Contents/SharedFrameworks/SwiftBuild.framework/Versions/A/SwiftBuild \
+                   /Applications/Xcode_26.6.app/Contents/SharedFrameworks/XCBuild.framework/Versions/A/XCBuild; do
+            [ -f "$f" ] && echo "== $f" && strings -a "$f" | grep -iE "ssu_?training|APP_INTENTS_[A-Z_]+" | sort -u | head -20
+          done || true
 
       - name: 打包 ipa
         if: success()

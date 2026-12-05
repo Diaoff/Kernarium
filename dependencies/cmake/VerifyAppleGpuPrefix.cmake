@@ -22,6 +22,14 @@ elseif(PLATFORM STREQUAL "ios")
     set(_mach_platform 2)
     set(_minimum_os_key MinimumOSVersion)
     set(_deployment_target 26.0)
+elseif(PLATFORM STREQUAL "ios-software")
+    # The device software variant: Mesa's softpipe interpreter instead of the
+    # Metal 4 driver, for iOS releases that expose no Metal 4 device. A device
+    # has no JIT entitlement, so the prefix carries no LLVM and no llvmpipe.
+    set(_platform_contract ios-device-gpu-software-arm64.tsv)
+    set(_mach_platform 2)
+    set(_minimum_os_key MinimumOSVersion)
+    set(_deployment_target 18.0)
 elseif(PLATFORM STREQUAL "ios-simulator")
     # KosmicKrisp is a Metal 4 driver and the iOS Simulator exposes no Metal 4
     # device, so the Simulator prefix is the software variant: Mesa's llvmpipe
@@ -33,7 +41,7 @@ elseif(PLATFORM STREQUAL "ios-simulator")
 else()
     message(FATAL_ERROR "Unsupported Apple GPU platform: ${PLATFORM}")
 endif()
-if(PLATFORM STREQUAL "ios-simulator")
+if(PLATFORM STREQUAL "ios-simulator" OR PLATFORM STREQUAL "ios-software")
     set(_software TRUE)
 else()
     set(_software FALSE)

@@ -3,6 +3,30 @@
 <plist version="1.0">
 <dict>
 
+	<key>CFBundleDisplayName</key>
+	<string>Andarium</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>LSRequiresIPhoneOS</key>
+	<true/>
+	<key>UIApplicationSupportsIndirectInputEvents</key>
+	<true/>
+	<key>UILaunchScreen</key>
+	<dict/>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Andarium uses Bluetooth only when you turn on Bluetooth LE, so that apps in the virtual machine can use it.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Andarium uses the camera only when you turn on Camera, so that apps in the virtual machine can use it.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Apps running in Andarium use this to connect to devices on your local network, and ADB over network uses it to let a computer on your network connect to Andarium.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Andarium shares this device's location only when you turn on Location, so that apps in the virtual machine can use it.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Andarium records from the microphone only when you turn on Microphone, so that apps in the virtual machine can use it.</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 

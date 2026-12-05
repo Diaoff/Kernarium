@@ -187,7 +187,7 @@ struct FilesBar: View {
                 } label: {
                     actionLabel("Import", symbol: "square.and.arrow.down")
                 }
-                .buttonStyle(.iosGlassButton)
+                .buttonStyle(.bordered)
                 .disabled(browser.busy || !browser.canImport(into: browser.current))
             } else {
                 Button {
@@ -195,7 +195,7 @@ struct FilesBar: View {
                 } label: {
                     actionLabel("Export", symbol: "square.and.arrow.up")
                 }
-                .buttonStyle(.iosGlassProminent)
+                .buttonStyle(.borderedProminent)
                 .disabled(browser.busy)
             }
         }

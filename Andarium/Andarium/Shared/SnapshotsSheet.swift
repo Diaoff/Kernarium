@@ -385,7 +385,7 @@ struct SnapshotDetail: View {
                             .font(.body.weight(.semibold))
                             .frame(maxWidth: .infinity, minHeight: 34)
                     }
-                    .buttonStyle(.iosGlassProminent)
+                    .buttonStyle(.borderedProminent)
                     .disabled(restoreRefusal != nil)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))

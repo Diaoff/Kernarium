@@ -51,13 +51,3 @@ extension View {
     /// iOS 26 的 `.scrollEdgeEffectStyle(...)`。
     func iosScrollEdgeEffectStyle() -> some View { self }
 }
-
-extension ButtonStyle where Self == BorderedProminentButtonStyle {
-    /// `.glassProminent` 在 18 上的近似。
-    static var iosGlassProminent: BorderedProminentButtonStyle { .borderedProminent }
-}
-
-extension ButtonStyle where Self == BorderedButtonStyle {
-    /// `.glass` 在 18 上的近似。
-    static var iosGlassButton: BorderedButtonStyle { .bordered }
-}

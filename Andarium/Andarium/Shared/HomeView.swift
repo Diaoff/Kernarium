@@ -540,7 +540,7 @@ struct WelcomeView: View {
                     .font(.body.weight(.semibold))
                     .frame(width: 220, height: 50)
             }
-            .buttonStyle(.iosGlassProminent)
+            .buttonStyle(.borderedProminent)
             .disabled(!model.host.runsGuestGraphics)
             .padding(.top, 28)
             Spacer(minLength: 20)
@@ -565,7 +565,7 @@ struct NoticeAction {
 struct NoticeCard: View {
     private func actionButton(_ action: NoticeAction) -> some View {
         Button(action.label, action: action.perform)
-            .buttonStyle(.iosGlassButton)
+            .buttonStyle(.bordered)
             .controlSize(.small)
             .accessibilityHint(action.hint ?? "")
             .accessibilityIdentifier(action.identifier ?? "")
@@ -697,7 +697,7 @@ struct UnfinishedUpdateCard: View {
     @ViewBuilder private var safeStartButton: some View {
         if safeStartOffered {
             Button(RootWords.safeStart) { model.askSafeStart() }
-                .buttonStyle(.iosGlassButton)
+                .buttonStyle(.bordered)
                 .controlSize(.regular)
                 .accessibilityIdentifier("home-update-safe-start")
         }
@@ -706,7 +706,7 @@ struct UnfinishedUpdateCard: View {
     @ViewBuilder private var restoreButton: some View {
         if canRestore {
             Button("Restore") { Task { await model.restoreUpdate() } }
-                .buttonStyle(.iosGlassButton)
+                .buttonStyle(.bordered)
                 .controlSize(.regular)
                 .accessibilityIdentifier("home-update-restore")
         }

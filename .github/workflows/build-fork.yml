@@ -60,6 +60,12 @@ jobs:
           cd .. && ls -lh Andarium-fork.ipa
 
       - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: Andarium-fork-ipa
+          path: Andarium-fork.ipa
+
+      - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: build-log

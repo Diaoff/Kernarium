@@ -1,0 +1,45 @@
+name: probe-symbols
+
+# 目标：拿到运行时框架真正导出的 C 符号，壳才能直接 dlsym 调，不必编译上游的
+# 1400 行 ObjC++ 装载器（它包含 darwin/ 内部头，单独编译会缺实现）。
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            Kernarium/Runtime
+            darwin/api/include
+          sparse-checkout-cone-mode: false
+
+      - name: 取 ipa 里的框架
+        run: |
+          mkdir -p work && cd work
+          curl -sS -L --no-progress-meter -o a.ipa \
+            https://github.com/imxieyi/Kernarium/releases/download/andarium-1.2/Andarium-1.2-19.ipa
+          unzip -q a.ipa 'Payload/Andarium.app/Frameworks/*' -d x
+          rm a.ipa
+          du -sh x/Payload/Andarium.app/Frameworks/*
+
+      - name: 导出符号
+        run: |
+          cd work/x/Payload/Andarium.app/Frameworks
+          for f in *.framework; do
+            bin="$f/$(basename "$f" .framework)"
+            echo "=== $f"
+            file "$bin" | sed 's/.*: //'
+            echo "--- 公开 C 符号（kernarium_ / uml_）"
+            nm -gU "$bin" 2>/dev/null | awk '{print $NF}' | grep -E "^_(kernarium|uml)" | head -40
+            echo "--- 符号总数"
+            nm -gU "$bin" 2>/dev/null | wc -l
+          done
+
+      - name: 头文件里的入口
+        run: |
+          echo "=== KemariumRuntime.h 里声明的函数"
+          grep -nE "^[a-z].*\(|^int |^void |^const char" Kernarium/Runtime/KernariumRuntime.h | head -30

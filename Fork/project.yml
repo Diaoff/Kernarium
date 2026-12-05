@@ -74,6 +74,23 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.diaoff.androidshell
         PRODUCT_NAME: Andarium
         INFOPLIST_FILE: Info.plist
+        CURRENT_PROJECT_VERSION: "19"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: "Andarium"
+        INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: "Andarium uses Bluetooth only when you turn on Bluetooth LE, so that apps in the virtual machine can use it."
+        INFOPLIST_KEY_NSCameraUsageDescription: "Andarium uses the camera only when you turn on Camera, so that apps in the virtual machine can use it."
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Apps running in Andarium use this to connect to devices on your local network, such as printers, media servers and computers, and ADB over network uses it to let a computer on your network connect to Andarium. Internet access doesn't need it."
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Andarium shares this device's location only when you turn on Location, so that apps in the virtual machine can use it."
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Andarium records from the microphone only when you turn on Microphone, so that apps in the virtual machine can use it."
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: NO
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait"
+        INFOPLIST_OTHER_PREPROCESSOR_FLAGS: "-traditional -undef"
+        INFOPLIST_PREPROCESS: YES
+        INFOPLIST_PREPROCESSOR_DEFINITIONS: "$(FEEDBACK_PLIST_DEFINITION) $(FOLLOW_X_PLIST_DEFINITION) $(UPDATE_PLIST_DEFINITION)"
+        MARKETING_VERSION: "1.2"
         GENERATE_INFOPLIST_FILE: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: DuskJade
         CODE_SIGN_ENTITLEMENTS: ../Andarium/Config/Andarium.entitlements

@@ -106,6 +106,9 @@ esac
 # platform below sets DEPLOYMENT_TARGET to its own.
 MACOS_DEPLOYMENT_TARGET=27.0
 IOS_DEPLOYMENT_TARGET=26.0
+# 真机软件变体：交付目标是 iOS 18，Mesa/epoxy 也必须按 18 编，否则 minos 26 的
+# 归档在 18 上 dyld 拒绝加载，前缀校验也会因 minos 不符而失败。
+IOS_SOFTWARE_DEPLOYMENT_TARGET=18.0
 
 # The software variant has no Vulkan driver, no Venus protocol and no render
 # server; the other platforms render on KosmicKrisp.
@@ -135,7 +138,7 @@ ios)
 	PREFIX_PLATFORM=ios-device-arm64
 	;;
 ios-software)
-	DEPLOYMENT_TARGET=$IOS_DEPLOYMENT_TARGET
+	DEPLOYMENT_TARGET=$IOS_SOFTWARE_DEPLOYMENT_TARGET
 	SDK_NAME=iphoneos
 	TARGET=arm64-apple-ios$DEPLOYMENT_TARGET
 	EPOXY_SYSTEM=ios

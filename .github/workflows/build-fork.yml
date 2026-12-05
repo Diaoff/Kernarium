@@ -31,6 +31,21 @@ jobs:
           echo "--- 错误汇总"
           grep -E "error:" /tmp/build.log | sort -u | head -40 || true
 
+      - name: 诊断 Info.plist
+        if: always()
+        run: |
+          P=.build/dd/Build/Products/Release-iphoneos/Andarium.app/Info.plist
+          ls -l "$P" || true
+          file "$P" || true
+          plutil -lint "$P" || true
+          plutil -p "$P" 2>&1 | head -60 || true
+          echo "--- 相关 build setting"
+          xcodebuild -project Fork/Andarium.xcodeproj -scheme Andarium -sdk iphoneos \
+            -showBuildSettings 2>/dev/null | grep -iE "appintent|ssu|shortcut" || true
+          echo "--- 谁定义 AppIntentsSSUTraining"
+          grep -rl --include=*.xcspec --include=*.plist --include=*.storyboard \
+            "AppIntentsSSUTraining" /Applications/Xcode_26.6.app/Contents/Developer/Library 2>/dev/null | head -5 || true
+
       - name: 打包 ipa
         if: success()
         run: |

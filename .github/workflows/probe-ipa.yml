@@ -20,10 +20,11 @@ jobs:
       - name: 下载官方 ipa
         run: |
           mkdir -p work && cd work
-          curl -L --retry 3 -o Andarium.ipa \
+          curl -sS -L --no-progress-meter --retry 3 -o Andarium.ipa \
             https://github.com/imxieyi/Kernarium/releases/download/andarium-1.2/Andarium-1.2-19.ipa
           ls -lh Andarium.ipa
           unzip -q Andarium.ipa -d ipa
+          rm Andarium.ipa
 
       - name: 解剖
         run: |

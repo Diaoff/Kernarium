@@ -13,6 +13,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: 装构建工具
+        run: |
+          brew install meson ninja pkg-config || true
+          meson --version; ninja --version
+
       - name: 取依赖源码
         run: |
           dependencies/prepare.sh --product apple-gpu-vulkan-experiment

@@ -1,0 +1,58 @@
+name: probe-ipa
+
+# 只为弄清楚「官方 ipa 里到底装了什么」：运行时框架、Android 镜像的目录布局、
+# 最低系统版本，以及这台 runner 的 Xcode 能不能读 JSON 工程（Xcode 27）。
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - name: 环境
+        run: |
+          xcodebuild -version
+          sw_vers
+          df -h / | tail -1
+          ls /Applications | grep -i xcode || true
+
+      - name: 下载官方 ipa
+        run: |
+          mkdir -p work && cd work
+          curl -L --retry 3 -o Andarium.ipa \
+            https://github.com/imxieyi/Kernarium/releases/download/andarium-1.2/Andarium-1.2-19.ipa
+          ls -lh Andarium.ipa
+          unzip -q Andarium.ipa -d ipa
+
+      - name: 解剖
+        run: |
+          cd work
+          APP=ipa/Payload/Andarium.app
+          echo "=== 顶层"
+          ls -lhS "$APP" | head -30
+          echo "=== Frameworks"
+          du -sh "$APP"/Frameworks/* 2>/dev/null | sort -hr | head -20
+          echo "=== Frameworks 内部结构（第一个）"
+          for f in "$APP"/Frameworks/*.framework; do
+            echo "--- $f"
+            ls -lh "$f" | head -8
+            break
+          done
+          echo "=== 镜像/内核布局"
+          find "$APP" -maxdepth 3 \( -name "*.img" -o -name "*.json" -o -name "*kernel*" -o -name "boot" -o -name "guest" -o -name "root" \) | head -30
+          echo "=== Info.plist 关键项"
+          /usr/libexec/PlistBuddy -c "Print :MinimumOSVersion" "$APP/Info.plist" || true
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist" || true
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Info.plist" || true
+
+      - name: 动态库依赖
+        run: |
+          cd work
+          APP=ipa/Payload/Andarium.app
+          BIN="$APP/Andarium"
+          file "$BIN"
+          echo "=== 链接的 @rpath 框架"
+          otool -L "$BIN" | grep -E "@rpath|Frameworks" | head -20 || true
+          echo "=== 加密标记"
+          otool -l "$BIN" | grep -A4 LC_ENCRYPTION_INFO | head -8 || true

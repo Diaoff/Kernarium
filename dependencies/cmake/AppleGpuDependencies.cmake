@@ -130,7 +130,7 @@ add_custom_target(uml_apple_gpu_prefix_verify
     COMMAND "${CMAKE_COMMAND}"
         -DPREFIX=${UML_APPLE_GPU_DEPENDENCY_PREFIX}
         -DSOURCE_ROOT=${PROJECT_SOURCE_DIR}
-        -DPLATFORM=${UML_APPLE_PLATFORM}
+        -DPLATFORM=${_uml_apple_gpu_verify_platform}
         -P ${CMAKE_CURRENT_LIST_DIR}/VerifyAppleGpuPrefix.cmake
     DEPENDS ${_uml_apple_gpu_inputs}
     COMMENT "Checking the common ${UML_APPLE_PLATFORM} Apple GPU prefix"

@@ -69,11 +69,17 @@ foreach(_uml_apple_gpu_input IN LISTS _uml_apple_gpu_inputs)
     endif()
 endforeach()
 
+# 真机软件变体的契约与目录名都和硬件变体不同，校验要按 ios-software 走。
+if(UML_APPLE_PLATFORM STREQUAL "ios" AND UML_APPLE_GPU_SOFTWARE)
+    set(_uml_apple_gpu_verify_platform ios-software)
+else()
+    set(_uml_apple_gpu_verify_platform "${UML_APPLE_PLATFORM}")
+endif()
 execute_process(
     COMMAND "${CMAKE_COMMAND}"
         -DPREFIX=${UML_APPLE_GPU_DEPENDENCY_PREFIX}
         -DSOURCE_ROOT=${PROJECT_SOURCE_DIR}
-        -DPLATFORM=${UML_APPLE_PLATFORM}
+        -DPLATFORM=${_uml_apple_gpu_verify_platform}
         -P ${CMAKE_CURRENT_LIST_DIR}/VerifyAppleGpuPrefix.cmake
     COMMAND_ERROR_IS_FATAL ANY)
 

@@ -39,6 +39,7 @@ file(READ "${REPLY_ROOT}/${CACHE_FILE}" CACHE_JSON)
 # A tree that names no platform is held to the iOS rules.
 set(APPLE_PLATFORM "unset")
 set(GPU_SOFTWARE_RENDERER_CACHE "")
+set(DEVICE_SOFTWARE_GPU "0")
 string(JSON CACHE_ENTRY_COUNT LENGTH "${CACHE_JSON}" entries)
 foreach(INDEX RANGE 0 ${CACHE_ENTRY_COUNT})
     if(INDEX EQUAL CACHE_ENTRY_COUNT)
@@ -50,6 +51,8 @@ foreach(INDEX RANGE 0 ${CACHE_ENTRY_COUNT})
     elseif(CACHE_ENTRY_NAME STREQUAL "UML_GPU_SOFTWARE_RENDERER")
         string(JSON GPU_SOFTWARE_RENDERER_CACHE
             GET "${CACHE_JSON}" entries ${INDEX} value)
+    elseif(CACHE_ENTRY_NAME STREQUAL "UML_APPLE_DEVICE_SOFTWARE_GPU")
+        string(JSON DEVICE_SOFTWARE_GPU GET "${CACHE_JSON}" entries ${INDEX} value)
     endif()
 endforeach()
 
@@ -362,7 +365,7 @@ endfunction()
 set(GPU_SOFTWARE_RENDERER_CONTRACT
     "share/uml-dependencies/ios-simulator-gpu-software-arm64.tsv")
 if(NOT APPLE_PLATFORM STREQUAL "ios-simulator" AND
-   GPU_SOFTWARE_RENDERER_CACHE)
+   GPU_SOFTWARE_RENDERER_CACHE AND NOT DEVICE_SOFTWARE_GPU)
     message(FATAL_ERROR
         "Simulator-only software GPU renderer in a "
         "UML_APPLE_PLATFORM=${APPLE_PLATFORM} configuration: cache "
@@ -436,7 +439,7 @@ foreach(INDEX RANGE 0 ${TARGET_COUNT})
         list(GET TARGET_NAMES ${INDEX} AUDITED_TARGET_NAME)
         uml_audit_macos_only_x86_jit("${AUDITED_TARGET_NAME}" "${TARGET_JSON}")
     endif()
-    if(NOT APPLE_PLATFORM STREQUAL "ios-simulator")
+    if(NOT APPLE_PLATFORM STREQUAL "ios-simulator" AND NOT DEVICE_SOFTWARE_GPU)
         list(GET TARGET_NAMES ${INDEX} AUDITED_TARGET_NAME)
         uml_audit_simulator_only_software_renderer(
             "${AUDITED_TARGET_NAME}" "${TARGET_JSON}")

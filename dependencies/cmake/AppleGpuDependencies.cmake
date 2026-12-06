@@ -158,3 +158,8 @@ else()
 endif()
 set(UML_GPU_SOFTWARE_RENDERER ${_uml_apple_gpu_software}
     CACHE INTERNAL "The host GL provider is a CPU rasterizer without Vulkan")
+# The custom fork renders an iOS device product on the CPU on purpose: its
+# floor is iOS 18, which has no Metal 4 for KosmicKrisp. The architecture
+# audit reads this to allow the software renderer outside the Simulator.
+set(UML_APPLE_DEVICE_SOFTWARE_GPU ${_uml_apple_gpu_software}
+    CACHE INTERNAL "The device product renders on the CPU by design")

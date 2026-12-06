@@ -55,7 +55,7 @@ jobs:
             -DUML_APPLE_IOS_DEPLOYMENT_TARGET=18.0 \
             -DUML_APPLE_GPU_SOFTWARE=ON \
             -DUML_APPLE_GPU_DEPENDENCY_PREFIX="$PWD/$G"
-          cmake --build --preset kernarium-ios-device-android --parallel 8
+          cmake --build --preset kernarium-ios-device-android --parallel 8 -- -k 0
           ls -la .build/kernarium-runtime-ios-device-android-4k/Kernarium/Runtime/
 
       - name: 取框架、镜像，生成工程

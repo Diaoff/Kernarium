@@ -1327,8 +1327,12 @@ private:
             if (!apply(session, UML_KEY(AverageBitRate), @(s.bitrate), true)) return refuse("AverageBitRate");
             if (s.peakBitrate && !apply(session, UML_KEY(DataRateLimits), @[@(s.peakBitrate / 8), @1.0], !plan_.lowLatency))
                 return refuse("DataRateLimits");
-            if (s.bufferBits && s.bitrate)
-                (void)apply(session, UML_KEY(VBVBufferDuration), @(double(s.bufferBits) / double(s.bitrate)), false);
+            // VBVBufferDuration 是 iOS 26 才有的属性；18 上不给这口气也不会
+            // 影响解码，编码器只是按 AverageBitRate 自己管缓冲。
+            if (s.bufferBits && s.bitrate) {
+                if (@available(iOS 26.0, *))
+                    (void)apply(session, UML_KEY(VBVBufferDuration), @(double(s.bufferBits) / double(s.bitrate)), false);
+            }
             break;
         case VideoRateControl::constantBitrate:
             if (!apply(session, UML_KEY(ConstantBitRate), @(s.bitrate), true)) return refuse("ConstantBitRate");

@@ -59,8 +59,6 @@ constexpr std::int64_t resizeSettleNanoseconds =
 [[nodiscard]] CADisplayLink* makeDisplayLink(
     UIWindowScene* scene, id target, SEL selector) noexcept
 {
-    if (@available(iOS 27.0, *))
-        return [scene displayLinkWithTarget:target selector:selector];
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
     return [scene.screen displayLinkWithTarget:target selector:selector];

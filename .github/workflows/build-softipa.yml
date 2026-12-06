@@ -40,6 +40,9 @@ jobs:
       - name: iOS 网络依赖前缀
         run: dependencies/build-ios-network.sh --platform ios --jobs 8
 
+      - name: GPU 依赖源码
+        run: dependencies/prepare.sh --product apple-gpu-vulkan-experiment
+
       - name: GPU 软件光栅化前缀（iOS 18，softpipe）
         run: dependencies/build-apple-gpu.sh --platform ios-software --jobs 8
 

@@ -34,6 +34,9 @@ jobs:
           ls -la .build/kernel/artifacts
           ls -la "$D"
 
+      - name: iOS 网络依赖源码
+        run: dependencies/prepare.sh --product ios-network
+
       - name: iOS 网络依赖前缀
         run: dependencies/build-ios-network.sh --platform ios --jobs 8
 

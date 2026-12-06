@@ -10,6 +10,8 @@ struct HomeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The notes zoom out of the ribbon and back into it.
     @Namespace private var whatsNewZoom
+    /// 首页右上角的「+」：选一个 APK 装进 Android。
+    @State private var importingApk = false
     let hints: ScreenHints
 
     var body: some View {
@@ -54,6 +56,15 @@ struct HomeView: View {
             .navigationTitle("Andarium")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        importingApk = true
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                    .accessibilityLabel(Text("导入 APK"))
+                    .accessibilityIdentifier("import-apk")
+                }
+                ToolbarItem(placement: .topBarTrailing) {
                     #if FEEDBACK_MAIL
                     HomeToolbarMenu()
                     #else
@@ -61,9 +72,16 @@ struct HomeView: View {
                     #endif
                 }
             }
-            // Looks for a newer version of Andarium a few seconds after Home
-            // shows; a start cancels it, and it never stands before Start.
-            .task { await model.readAppUpdateWhenHomeShows() }
+            // 定制版：导入入口就在首页，和「文件」磁贴走同一条安装链路。
+            .documentCopyPicker(isPresented: $importingApk, types: InstallRefusal.pickerTypes) { result in
+                switch result {
+                case .success(let picked):
+                    guard let url = picked.urls.first else { return }
+                    model.installPicked(url, staged: picked.folder)
+                case .failure(let error):
+                    model.documentPickerFailed(error, title: AppModel.installFailure)
+                }
+            }
         }
         .sheet(item: $model.sheet) { kind in
             // On a Mac, SwiftUI reads a sheet's presentation preferences
@@ -175,6 +193,7 @@ struct HomeView: View {
 
     private var narrowLayout: some View {
         VStack(spacing: 22) {
+            AndroidWallSection()
             notices
             SystemSection()
             developmentSections
@@ -191,6 +210,7 @@ struct HomeView: View {
     /// options and the Erase card beneath.
     private var tallLayout: some View {
         VStack(spacing: 28) {
+            AndroidWallSection()
             notices
             SystemSection()
             developmentSections
@@ -245,8 +265,6 @@ struct HomeView: View {
     @ViewBuilder
     private var notices: some View {
         @Bindable var model = model
-        // A newer version of Andarium comes first among the notices.
-        AppUpdateCard()
         // An app an icon, Shortcuts, Search or Siri asked to open waits for the
         // answer the notices below ask: the card says which, above them.
         if let pending = model.androidApps.open.pending, case let .waiting(hold, _) = pending.stage, hold != .snapshot {
@@ -364,17 +382,6 @@ struct HomeView: View {
     /// the screen, and the bar grows upwards.
     private func startBar(wide: Bool) -> some View {
         VStack(spacing: 10) {
-            if model.whatsNew.showsRibbon {
-                WhatsNewRibbon(
-                    entries: model.whatsNew.pendingEntries,
-                    open: { model.sheet = .whatsNew },
-                    close: { withAnimation(.snappy) { model.whatsNew.putAway() } }
-                )
-                .matchedTransitionSource(id: Self.ribbonID, in: whatsNewZoom)
-                .transition(
-                    reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity)
-                )
-            }
             StartButton()
         }
         .frame(maxWidth: wide ? 520 : .infinity)
@@ -385,7 +392,7 @@ struct HomeView: View {
         .background {
             // Content fades out under the button instead of showing through,
             // and is gone by the ribbon's top, whose words read on glass.
-            let ribbon = model.whatsNew.showsRibbon
+            let ribbon = false
             LinearGradient(
                 stops: [
                     .init(color: Color(.systemGroupedBackground).opacity(0), location: 0),

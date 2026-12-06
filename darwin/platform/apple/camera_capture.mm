@@ -25,6 +25,8 @@
 #import <Foundation/Foundation.h>
 #import <ImageIO/ImageIO.h>
 
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+
 #if __IPHONE_OS_VERSION_MIN_REQUIRED < 260000
 // 定制版部署到 iOS 18：SDK 26 新增的相机接口在 18 上不存在，下面每处调用都先用
 // respondsToSelector 问一遍，这里只把“未加 @available”的编译错误降级。
@@ -466,11 +468,6 @@ std::vector<Entry> discover()
     // constants are null, so they are named only where they exist. The
     // application's Camera row asks the same types for a front camera
     // (Andarium's SystemCameraSource.hasFrontCamera).
-    if (@available(iOS 27.1, *)) {
-        [types addObjectsFromArray:@[
-            AVCaptureDeviceTypeBuiltInOuterUltraWideCamera, AVCaptureDeviceTypeBuiltInInnerUltraWideCamera
-        ]];
-    }
 #endif
     AVCaptureDeviceDiscoverySession* session =
         [AVCaptureDeviceDiscoverySession discoverySessionWithDeviceTypes:types
@@ -510,9 +507,6 @@ std::vector<Entry> discover()
         if ([type isEqualToString:AVCaptureDeviceTypeBuiltInWideAngleCamera]) info.lens = CameraLensKind::wide;
 #if TARGET_OS_IOS
         bool ultraWide = [type isEqualToString:AVCaptureDeviceTypeBuiltInUltraWideCamera];
-        if (@available(iOS 27.1, *))
-            ultraWide = ultraWide || [type isEqualToString:AVCaptureDeviceTypeBuiltInOuterUltraWideCamera] ||
-                [type isEqualToString:AVCaptureDeviceTypeBuiltInInnerUltraWideCamera];
         if (ultraWide) info.lens = CameraLensKind::ultraWide;
         else if ([type isEqualToString:AVCaptureDeviceTypeBuiltInTelephotoCamera]) info.lens = CameraLensKind::telephoto;
         else if (device.virtualDevice) info.lens = CameraLensKind::zoom;

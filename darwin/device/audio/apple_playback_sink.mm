@@ -332,13 +332,14 @@ struct Output final {
 [[nodiscard]] bool connectPlayer(AVAudioEngine* engine,
     AVAudioPlayerNode* player, AVAudioFormat* format, NSError** error)
 {
-    
+    (void)error;
     [engine connect:player to:engine.mainMixerNode format:format];
     return true;
 }
 
 [[nodiscard]] bool startPlayer(AVAudioPlayerNode* player, NSError** error)
 {
+    (void)error;
     // `play` reports nothing, and it returns with the player stopped when its
     // engine stopped between the engine's start and this call, as a change of
     // the format or the route does. What counts is that the player plays.

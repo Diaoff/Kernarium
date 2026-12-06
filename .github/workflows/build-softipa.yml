@@ -8,6 +8,9 @@ name: build-softipa
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: macos-26
@@ -73,6 +76,61 @@ jobs:
 
       - name: 组装 iOS 18 ipa
         run: bash Fork/repack.sh
+
+      - name: 校验 iOS 18 合规
+        run: |
+          set -e
+          rm -rf /tmp/v && mkdir -p /tmp/v && cd /tmp/v
+          unzip -q "$GITHUB_WORKSPACE/Andarium-soft-ios18.ipa"
+          APP=Payload/Andarium.app
+          echo "== 框架清单"
+          ls "$APP/Frameworks"
+          echo "== 逐 Mach-O 的 minos"
+          python3 - <<'EOF'
+          import os,struct,sys
+          bad=[]
+          def minos(path):
+              d=open(path,'rb').read(4096*4)
+              magic=struct.unpack('<I',d[:4])[0]
+              if magic not in (0xfeedfacf,): return None
+              ncmds=struct.unpack('<I',d[16:20])[0]
+              off=32
+              for _ in range(ncmds):
+                  cmd,sz=struct.unpack('<II',d[off:off+8])
+                  if cmd==0x32:  # LC_BUILD_VERSION
+                      plat,minos,=struct.unpack('<II',d[off+8:off+16])
+                      return (minos>>16, (minos>>8)&0xff, minos&0xff)
+                  off+=sz
+              return None
+          for root,_,files in os.walk('Payload'):
+              for f in files:
+                  p=os.path.join(root,f)
+                  m=minos(p)
+                  if m is None: continue
+                  print(f'{m[0]}.{m[1]}.{m[2]}  {p}')
+                  if m>(18,0,0): bad.append(p)
+          sys.exit(1 if bad else 0)
+          EOF
+          echo "== 是否残留 KosmicKrisp"
+          ! grep -Rl KosmicKrisp "$APP/Frameworks" || (echo "仍有 KosmicKrisp 引用"; exit 1)
+          echo "== 运行时是否还引用 Metal 4 符号"
+          RT="$APP/Frameworks/KRuntime_Android_6_18_4K.framework/KRuntime_Android_6_18_4K"
+          if nm -u "$RT" | grep -qiE 'MTL4|MTLResidencySet'; then
+            nm -u "$RT" | grep -iE 'MTL4|MTLResidencySet'
+            echo "运行时仍强引用 Metal 4"; exit 1
+          fi
+          echo "OK"
+
+      - name: 发布到 Release
+        if: success()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ios18-soft
+          name: 定制版 Andarium（iOS 18 软件渲染）
+          body: 由 build-softipa 自动构建：软件光栅化 GPU 前缀 + floor 18 重编运行时 + 定制应用层。
+          prerelease: true
+          overwrite_files: true
+          files: Andarium-soft-ios18.ipa
 
       - uses: actions/upload-artifact@v4
         if: always()

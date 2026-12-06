@@ -1,0 +1,78 @@
+name: build-softipa
+
+# 出真正能在 iOS 18 真机上启动的 ipa：
+#   1. 下载上游发布的已接受内核产物；
+#   2. 编 iOS 18 的软件光栅化 GPU 前缀（softpipe，无 KosmicKrisp）；
+#   3. 用该前缀 + floor 18 重编 KRuntime_Android_6_18_4K；
+#   4. 编 fork 的 app，把新运行时/Mesa 换进去、删掉 KosmicKrisp，全包 minos 降到 18。
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 装工具
+        run: |
+          brew install cmake ninja meson xcodegen meson >/dev/null 2>&1 || brew install cmake ninja meson xcodegen
+          python3 -m pip install --break-system-packages mako packaging pyyaml
+          cmake --version | head -1
+
+      - name: 依赖源码
+        run: dependencies/prepare.sh --product macos
+
+      - name: 已接受的内核产物
+        run: |
+          D=.build/kernel/artifacts/android-6.18-arm64-4k-order3-fix-d1
+          mkdir -p .build/kernel/artifacts
+          curl -fL --retry 3 --retry-all-errors -o /tmp/kernel.tar.gz \
+            https://github.com/imxieyi/Kernarium/releases/download/andarium-1.2/android-6.18-arm64-4k-order3-fix-d1.tar.gz
+          tar -xzf /tmp/kernel.tar.gz -C .build/kernel/artifacts
+          ls -la .build/kernel/artifacts
+          ls -la "$D"
+
+      - name: iOS 网络依赖前缀
+        run: dependencies/build-ios-network.sh --platform ios --jobs 8
+
+      - name: GPU 软件光栅化前缀（iOS 18，softpipe）
+        run: dependencies/build-apple-gpu.sh --platform ios-software --jobs 8
+
+      - name: 配置并编译 Android 运行时（软件 GPU，floor 18）
+        run: |
+          A=.build/kernel/artifacts/android-6.18-arm64-4k-order3-fix-d1
+          G=.build/dependencies/apple-gpu-vulkan-experiment/ios-device-software-arm64
+          cmake --preset kernarium-ios-device-android \
+            -DUML_MAINLINE_618_KERNEL_ARTIFACT_DIR="$A" \
+            -DUML_APPLE_IOS_DEPLOYMENT_TARGET=18.0 \
+            -DUML_APPLE_GPU_SOFTWARE=ON \
+            -DUML_APPLE_GPU_DEPENDENCY_PREFIX="$PWD/$G"
+          cmake --build --preset kernarium-ios-device-android --parallel 8
+          ls -la .build/kernarium-runtime-ios-device-android-4k/Kernarium/Runtime/
+
+      - name: 取框架、镜像，生成工程
+        run: bash Fork/prepare.sh
+
+      - name: 编译 app
+        run: |
+          set -o pipefail
+          xcodebuild -project Fork/Andarium.xcodeproj -scheme Andarium \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath .build/dd \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            build 2>&1 | tee /tmp/build.log | tail -30
+          grep -E "error:" /tmp/build.log | sort -u | head -20 || true
+
+      - name: 组装 iOS 18 ipa
+        run: bash Fork/repack.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: soft-ipa
+          path: |
+            Andarium-soft-ios18.ipa
+            /tmp/build.log
+          if-no-files-found: warn

@@ -2,6 +2,8 @@
 # Configure with -DUML_APPLE_PLATFORM=macos|ios|ios-simulator.
 
 set(UML_APPLE_PLATFORM "macos" CACHE STRING "Apple target platform")
+set(UML_APPLE_IOS_DEPLOYMENT_TARGET "26.0" CACHE STRING
+    "iOS deployment floor; the software GPU variant targets 18.0")
 list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES UML_APPLE_PLATFORM)
 set(CMAKE_OSX_ARCHITECTURES arm64 CACHE STRING "Apple architectures" FORCE)
 
@@ -13,7 +15,9 @@ if(UML_APPLE_PLATFORM STREQUAL "macos")
     set(_uml_apple_deployment_target 27.0)
 elseif(UML_APPLE_PLATFORM STREQUAL "ios")
     set(_uml_apple_platform iphoneos iOS)
-    set(_uml_apple_deployment_target 26.0)
+    # 真机软件光栅化变体要跑在 iOS 18 的设备上：SDK 仍是 26，但部署floor降到 18，
+    # 那些只有 26 才有的 API 由源码里的 @available 守卫在运行时回退。
+    set(_uml_apple_deployment_target "${UML_APPLE_IOS_DEPLOYMENT_TARGET}")
 elseif(UML_APPLE_PLATFORM STREQUAL "ios-simulator")
     set(_uml_apple_platform iphonesimulator iOS)
     set(_uml_apple_deployment_target 26.0)

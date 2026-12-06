@@ -25,6 +25,25 @@
 #import <Foundation/Foundation.h>
 #import <ImageIO/ImageIO.h>
 
+#if __IPHONE_OS_VERSION_MIN_REQUIRED < 260000
+// 定制版部署到 iOS 18：SDK 26 新增的相机接口在 18 上不存在，下面每处调用都先用
+// respondsToSelector 问一遍，这里只把“未加 @available”的编译错误降级。
+#pragma clang diagnostic ignored "-Wunguarded-availability-new"
+// 那些比例常量在 iOS 18 的 AVFoundation 里没有定义，直接引用会让动态库在启动时
+// 因为找不到符号而崩。用我们自己的字符串顶替：18 上 supportedDynamicAspectRatios
+// 也不存在，这些值只用于相互比较，不会传给系统。
+static AVCaptureAspectRatio const kKernariumRatio1x1 = @"1:1";
+static AVCaptureAspectRatio const kKernariumRatio16x9 = @"16:9";
+static AVCaptureAspectRatio const kKernariumRatio9x16 = @"9:16";
+static AVCaptureAspectRatio const kKernariumRatio4x3 = @"4:3";
+static AVCaptureAspectRatio const kKernariumRatio3x4 = @"3:4";
+#define AVCaptureAspectRatio1x1 kKernariumRatio1x1
+#define AVCaptureAspectRatio16x9 kKernariumRatio16x9
+#define AVCaptureAspectRatio9x16 kKernariumRatio9x16
+#define AVCaptureAspectRatio4x3 kKernariumRatio4x3
+#define AVCaptureAspectRatio3x4 kKernariumRatio3x4
+#endif
+
 #include <TargetConditionals.h>
 #include <sys/sysctl.h>
 #include <time.h>
@@ -161,6 +180,7 @@ PhotoOutputFacts keepStillOrientation(AVCapturePhotoOutput* output, const Presen
 // The dynamic aspect ratios a device format lists (iOS 26), as the mask of aspectRatioBit.
 std::uint8_t aspectRatiosOf(AVCaptureDeviceFormat* format)
 {
+    if (![format respondsToSelector:@selector(supportedDynamicAspectRatios)]) return 0;
     std::uint8_t mask = 0;
     for (AVCaptureAspectRatio ratio in format.supportedDynamicAspectRatios) {
         if ([ratio isEqualToString:AVCaptureAspectRatio1x1]) mask |= aspectRatioBit(CameraAspectRatio::r1x1);
@@ -202,10 +222,6 @@ CameraDeviceType deviceTypeOf(AVCaptureDeviceType type)
     if ([type isEqualToString:AVCaptureDeviceTypeBuiltInDualWideCamera]) return CameraDeviceType::dualWide;
     if ([type isEqualToString:AVCaptureDeviceTypeBuiltInTripleCamera]) return CameraDeviceType::triple;
     if ([type isEqualToString:AVCaptureDeviceTypeExternal]) return CameraDeviceType::external;
-    if (@available(iOS 27.1, *)) {
-        if ([type isEqualToString:AVCaptureDeviceTypeBuiltInOuterUltraWideCamera]) return CameraDeviceType::outerUltraWide;
-        if ([type isEqualToString:AVCaptureDeviceTypeBuiltInInnerUltraWideCamera]) return CameraDeviceType::innerUltraWide;
-    }
     return CameraDeviceType::other;
 }
 
@@ -471,7 +487,7 @@ std::vector<Entry> discover()
             const CMVideoDimensions dimensions = CMVideoFormatDescriptionGetDimensions(format.formatDescription);
             squareFormats = squareFormats || (dimensions.width > 0 && dimensions.width == dimensions.height);
 #if TARGET_OS_IOS
-            dynamicRatios = dynamicRatios || format.supportedDynamicAspectRatios.count != 0;
+            dynamicRatios = dynamicRatios || aspectRatiosOf(format) != 0;
 #endif
         }
     }
@@ -571,8 +587,11 @@ std::vector<Entry> discover()
                 dimensions = {std::int32_t(pinned->width), std::int32_t(pinned->height)};
             }
             multiCamera = format.multiCamSupported;
-            fieldOfView = std::max(fieldOfView, pinned ? pinnedFieldOfView([format videoFieldOfViewForAspectRatio:AVCaptureAspectRatio3x4 geometricDistortionCorrected:NO],
-                                                                         [format videoFieldOfViewForAspectRatio:AVCaptureAspectRatio4x3 geometricDistortionCorrected:NO])
+            const bool statesRatios =
+                [format respondsToSelector:@selector(videoFieldOfViewForAspectRatio:geometricDistortionCorrected:)];
+            fieldOfView = std::max(fieldOfView, pinned && statesRatios
+                                                       ? pinnedFieldOfView([format videoFieldOfViewForAspectRatio:AVCaptureAspectRatio3x4 geometricDistortionCorrected:NO],
+                                                                           [format videoFieldOfViewForAspectRatio:AVCaptureAspectRatio4x3 geometricDistortionCorrected:NO])
                                                        : format.videoFieldOfView);
             isoMinimum = std::min<std::uint32_t>(isoMinimum, std::uint32_t(std::ceil(format.minISO)));
             isoMaximum = std::max<std::uint32_t>(isoMaximum, std::uint32_t(std::floor(format.maxISO)));
@@ -883,7 +902,9 @@ RatioFacts ratioFactsOf(AVCaptureDevice* device, CameraAspectRatio pinned)
     RatioFacts facts;
     facts.known = true;
     facts.pinned = pinned;
-    facts.now = ratioOfAV(device.dynamicAspectRatio);
+    facts.now = [device respondsToSelector:@selector(dynamicAspectRatio)]
+        ? ratioOfAV(device.dynamicAspectRatio)
+        : CameraAspectRatio::none;
     const CMVideoDimensions dimensions = device.dynamicDimensions;
     facts.width = std::uint32_t(std::max(0, int(dimensions.width)));
     facts.height = std::uint32_t(std::max(0, int(dimensions.height)));
@@ -923,7 +944,11 @@ bool activate(AVCaptureDevice* device, const Anchor& anchor, const std::optional
             // that comes at once is the change's own; a device that already holds the ratio completes it explicitly.
             RatioDone done = ratioDone;
             if (done) done({ratioPending, true, kCMTimeInvalid});
-            if (ratioOfAV(device.dynamicAspectRatio) != anchor.facts.pinnedRatio) {
+            const bool holdsDial = [device respondsToSelector:@selector(setDynamicAspectRatio:completionHandler:)];
+            const CameraAspectRatio nowRatio = holdsDial && [device respondsToSelector:@selector(dynamicAspectRatio)]
+                ? ratioOfAV(device.dynamicAspectRatio)
+                : CameraAspectRatio::none;
+            if (holdsDial && nowRatio != anchor.facts.pinnedRatio) {
                 [device setDynamicAspectRatio:avRatioOf(anchor.facts.pinnedRatio)
                             completionHandler:^(CMTime syncTime, NSError* completion) {
                     if (done)
@@ -1976,7 +2001,9 @@ private:
     // held at, uncorrected for distortion; -1 where the host has none.
     static std::int16_t fieldOfViewOf(const Anchor& anchor)
     {
-        const float degrees = anchor.facts.pinnedRatio != CameraAspectRatio::none
+        const bool statesRatios = [anchor.format respondsToSelector:
+            @selector(videoFieldOfViewForAspectRatio:geometricDistortionCorrected:)];
+        const float degrees = anchor.facts.pinnedRatio != CameraAspectRatio::none && statesRatios
             ? pinnedFieldOfView([anchor.format videoFieldOfViewForAspectRatio:AVCaptureAspectRatio3x4 geometricDistortionCorrected:NO],
                                 [anchor.format videoFieldOfViewForAspectRatio:AVCaptureAspectRatio4x3 geometricDistortionCorrected:NO])
             : anchor.format.videoFieldOfView;

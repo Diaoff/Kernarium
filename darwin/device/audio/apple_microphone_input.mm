@@ -176,18 +176,7 @@ private:
                 ^(AVAudioPCMBuffer* buffer, AVAudioTime* when) {
                     tap->receive(buffer, when);
                 };
-            if (@available(iOS 27.0, *)) {
-                NSError* tapError = nil;
-                if (![input installTapOnBus:0
-                                 bufferSize:tapFrames
-                                     format:inputFormat
-                                      error:&tapError
-                                      block:tapBlock]) {
-                    closeSession();
-                    return false;
-                }
-            } else {
-                // Before iOS 27 a tap that cannot be installed raises an
+                            // Before iOS 27 a tap that cannot be installed raises an
                 // exception, which the catch below turns into the same
                 // refusal. iOS 27 deprecates this call, which a host from iOS
                 // 27 on (macOS included) never reaches.
@@ -198,7 +187,7 @@ private:
                                 format:inputFormat
                                  block:tapBlock];
 #pragma clang diagnostic pop
-            }
+            
             [created prepare];
             NSError* startError = nil;
             if (![created startAndReturnError:&startError]) {
@@ -264,44 +253,7 @@ public:
     {
 #if TARGET_OS_IPHONE
         const std::weak_ptr<Capture> weak = capture_;
-        if (@available(iOS 27.0, *)) {
-            /* iOS 27 replaces the interruption notification with two, which
-             * the playback sink observes too: the session becoming inactive,
-             * which also reports the app's own deactivations (its release of
-             * the session when the microphone stops), and the system's
-             * resumption recommendation. An interruption is a deactivation
-             * that carries an interruption context. */
-            deactivationObserver_ = [NSNotificationCenter.defaultCenter
-                addObserverForName:AVAudioSessionDidBecomeInactiveNotification
-                            object:[AVAudioSession sharedInstance]
-                             queue:nil
-                        usingBlock:^(NSNotification* notification) {
-                          const auto capture = weak.lock();
-                          if (!capture)
-                              return;
-                          const AVAudioSessionDeactivationContext* context =
-                              notification.userInfo
-                                  [AVAudioSessionDeactivationContextKey];
-                          if (context.interruptionContext != nil)
-                              capture->interrupt();
-                        }];
-            resumptionObserver_ = [NSNotificationCenter.defaultCenter
-                addObserverForName:
-                    AVAudioSessionResumptionRecommendationNotification
-                            object:[AVAudioSession sharedInstance]
-                             queue:nil
-                        usingBlock:^(NSNotification* notification) {
-                          const auto capture = weak.lock();
-                          if (!capture)
-                              return;
-                          const AVAudioSessionResumptionContext* context =
-                              notification.userInfo
-                                  [AVAudioSessionResumptionContextKey];
-                          capture->resume(context.recommendation ==
-                              AVAudioSessionResumptionRecommendationShouldResume);
-                        }];
-        } else {
-            /* Before iOS 27 one notification reports an interruption's
+                    /* Before iOS 27 one notification reports an interruption's
              * beginning and its end, and the end carries the system's advice
              * in its options. iOS 27 deprecates it, which a system from iOS 27
              * on never reaches here. */
@@ -329,7 +281,7 @@ public:
                                   AVAudioSessionInterruptionOptionShouldResume) != 0);
                         }];
 #pragma clang diagnostic pop
-        }
+        
 #endif
     }
 

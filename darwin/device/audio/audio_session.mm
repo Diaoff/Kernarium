@@ -82,8 +82,10 @@ static_assert(option::defaultToSpeaker ==
     AVAudioSessionCategoryOptionDefaultToSpeaker);
 static_assert(option::allowBluetoothA2DP ==
     AVAudioSessionCategoryOptionAllowBluetoothA2DP);
+#if __IPHONE_OS_VERSION_MIN_REQUIRED >= 260000
 static_assert(option::bluetoothHighQualityRecording ==
     AVAudioSessionCategoryOptionBluetoothHighQualityRecording);
+#endif
 
 /* The option bits whose loss changes where the audio goes. */
 constexpr std::uint32_t routingOptions = option::allowBluetoothHandsFree |

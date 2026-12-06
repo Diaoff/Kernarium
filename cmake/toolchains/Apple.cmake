@@ -5,6 +5,7 @@ set(UML_APPLE_PLATFORM "macos" CACHE STRING "Apple target platform")
 set(UML_APPLE_IOS_DEPLOYMENT_TARGET "26.0" CACHE STRING
     "iOS deployment floor; the software GPU variant targets 18.0")
 list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES UML_APPLE_PLATFORM)
+list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES UML_APPLE_IOS_DEPLOYMENT_TARGET)
 set(CMAKE_OSX_ARCHITECTURES arm64 CACHE STRING "Apple architectures" FORCE)
 
 # Each platform's SDK, CMake system name and deployment floor, which its

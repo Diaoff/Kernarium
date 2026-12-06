@@ -59,6 +59,14 @@ struct Retirement {
  * cannot make it is not asked again. */
 bool prepare(Retirement& retirement) noexcept
 {
+#if defined(__IPHONE_OS_VERSION_MIN_REQUIRED) && __IPHONE_OS_VERSION_MIN_REQUIRED < 260000
+    /* Residency sets arrive with iOS 26. A floor-18 product must not name
+     * MTLResidencySetDescriptor at all: the class would be an undefined symbol
+     * and dyld stops the process before main. The footprint measurement above
+     * still works; only the explicit request is dropped. */
+    (void)retirement;
+    return false;
+#else
     if (retirement.set != nil)
         return true;
     if (retirement.unavailable)
@@ -81,6 +89,7 @@ bool prepare(Retirement& retirement) noexcept
     retirement.set = set;
     retirement.buffer = buffer;
     return true;
+#endif
 }
 
 } // namespace
